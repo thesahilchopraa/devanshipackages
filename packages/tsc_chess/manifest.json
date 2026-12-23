@@ -1,0 +1,32 @@
+{
+  "id": "tsc_chess",
+  "name": "TSC Chess — Native Devanshi Implant",
+  "version": "1.1.0",
+  "type": "game",
+  "category": "games",
+  "description": "100% native in-Devanshi chess suite (zero separate desktop window). Includes full FIDE rules, built-in offline AI + optional Stockfish (7 levels), Beginner Piece Inspector, 23 interactive lessons, 10 tactical puzzle categories, FIDE clocks, SQLite profiles & game history, 7 board themes, and full Devanshi AI voice/brain control.",
+  "author": "TSC (TheDevanshiChopra)",
+  "entry_tools": "tools.py",
+  "entry_commands": "commands.py",
+  "ui_page": "ui/index.html",
+  "offline_only": true,
+  "python_dependencies": [
+    "python-chess"
+  ],
+  "voice_keywords": [
+    "tsc chess",
+    "tsc chess kholo",
+    "chess kholo",
+    "chess move",
+    "chess hint",
+    "chess undo",
+    "chess lesson",
+    "chess puzzle",
+    "chess stats",
+    "chess resign",
+    "new chess game"
+  ],
+  "permissions": [
+    "local_state"
+  ]
+}

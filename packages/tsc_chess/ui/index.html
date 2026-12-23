@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TSC Chess — Native Devanshi AI</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: #0f172a;
+      --panel-2: #162038;
+      --border: rgba(148, 163, 184, 0.18);
+      --gold: #d4af37;
+      --violet: #8b5cf6;
+      --green: #22c55e;
+      --rose: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --sq-light: #f0d9b5;
+      --sq-dark: #b58863;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at top right, #192242 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 10px 16px; background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+    .badge-tsc {
+      padding: 3px 8px; border-radius: 7px; background: #1e293b; border: 1.5px solid var(--gold);
+      color: #fde047; font-size: 12px; letter-spacing: 1px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--muted); font-weight: 600; font-size: 12.5px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+    .container { max-width: 1060px; margin: 0 auto; padding: 14px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .play-grid { display: grid; grid-template-columns: minmax(300px, 520px) minmax(260px, 1fr); gap: 16px; align-items: start; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+    .player-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 8px; background: var(--panel-2); border-radius: 8px; margin: 4px 0; font-size: 13px;
+    }
+    .clock { font-family: ui-monospace, Consolas, monospace; font-size: 16px; font-weight: 800; color: #fde047; }
+    .board {
+      width: 100%; aspect-ratio: 1 / 1; display: grid;
+      grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      border-radius: 8px; overflow: hidden; border: 2px solid var(--gold); user-select: none;
+    }
+    .sq {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: clamp(24px, 5vw, 44px); line-height: 1;
+    }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .sq.last::before, .sq.sel::before, .sq.hint::before, .sq.chk::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+    }
+    .sq.last::before { background: rgba(59, 130, 246, 0.38); }
+    .sq.hint::before { background: rgba(168, 85, 247, 0.48); }
+    .sq.sel::before { background: rgba(250, 204, 21, 0.55); }
+    .sq.chk::before { background: rgba(220, 38, 38, 0.72); }
+    .sq.dot::after {
+      content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%;
+      background: rgba(34, 197, 94, 0.72); z-index: 2; pointer-events: none;
+    }
+    .sq.cap::after {
+      content: ""; position: absolute; inset: 6%; border-radius: 50%;
+      border: 4px solid rgba(239, 68, 68, 0.85); z-index: 2; pointer-events: none;
+    }
+    .piece { position: relative; z-index: 1; pointer-events: none; }
+    .piece.w { color: #ffffff; text-shadow: 0 1px 3px #000, 0 0 1px #000; }
+    .piece.b { color: #0f172a; text-shadow: 0 1px 2px rgba(255,255,255,0.45); }
+    .coord-r, .coord-f { position: absolute; font-size: 9.5px; font-weight: 700; opacity: 0.75; pointer-events: none; z-index: 2; color: #0f172a; }
+    .coord-r { top: 2px; left: 3px; }
+    .coord-f { bottom: 2px; right: 3px; }
+    .side { display: flex; flex-direction: column; gap: 10px; }
+    .status {
+      padding: 8px 10px; border-radius: 8px; background: var(--panel-2);
+      border: 1px solid rgba(212, 175, 55, 0.35); color: #fde68a; font-size: 12.5px; font-weight: 600;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    select, input, button {
+      font-family: inherit; font-size: 12.5px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text); padding: 7px 9px;
+    }
+    button { font-weight: 600; cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--gold); background: #1e294a; }
+    .btn-gold { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+    .btn-gold:hover:not(:disabled) { background: #eab308; }
+    .box {
+      background: #0a0f1e; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; color: #cbd5e1;
+    }
+    .moves { max-height: 150px; overflow-y: auto; font-family: ui-monospace, monospace; }
+    .split { display: grid; grid-template-columns: 240px minmax(260px, 420px) 1fr; gap: 14px; }
+    .list { max-height: 440px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .list-item {
+      padding: 7px 9px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--border);
+      cursor: pointer; font-size: 12px; text-align: left; color: var(--text);
+    }
+    .list-item.active { border-color: var(--gold); background: #1e294a; }
+    @media (max-width: 820px) {
+      .play-grid, .split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge-tsc">TSC</span>
+      <span>TSC CHESS <span style="font-size:11.5px; color:var(--muted); font-weight:500;">• Native Devanshi Implant</span></span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="play">♟️ Play</button>
+      <button class="tab-btn" data-tab="lessons">🎓 Lessons (23)</button>
+      <button class="tab-btn" data-tab="puzzles">🧩 Puzzles (10)</button>
+      <button class="tab-btn" data-tab="history">🏆 Profiles &amp; History</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: PLAY -->
+    <section id="view-play" class="view active">
+      <div class="play-grid">
+        <div class="card">
+          <div class="player-bar">
+            <span id="top-name">Devanshi AI</span>
+            <span id="top-clock" class="clock">10:00</span>
+          </div>
+          <div id="main-board" class="board"></div>
+          <div class="player-bar">
+            <span id="bot-name">Player 1</span>
+            <span id="bot-clock" class="clock">10:00</span>
+          </div>
+        </div>
+
+        <div class="card side">
+          <div id="play-status" class="status">Connecting to TSC Chess...</div>
+
+          <div class="row2">
+            <select id="sel-mode">
+              <option value="computer">vs Computer</option>
+              <option value="two_player">Two-Player Local</option>
+              <option value="beginner">Beginner Mode</option>
+            </select>
+            <select id="sel-color">
+              <option value="white">Play White</option>
+              <option value="black">Play Black</option>
+            </select>
+          </div>
+          <div class="row3">
+            <select id="sel-diff">
+              <option>Beginner</option><option>Easy</option><option selected>Medium</option>
+              <option>Hard</option><option>Expert</option><option>Master</option><option>Maximum Strength</option>
+            </select>
+            <select id="sel-tc">
+              <option>Bullet 1+0</option><option>Blitz 3+0</option><option>Blitz 5+0</option>
+              <option selected>Rapid 10+0</option><option>Rapid 15+10</option><option>Unlimited</option>
+            </select>
+            <select id="sel-theme">
+              <option>Classic Wood</option><option>Premium Marble</option><option>Midnight</option>
+              <option>Emerald</option><option>Minimal White</option><option>Modern Tournament</option><option>Dark Luxury</option>
+            </select>
+          </div>
+
+          <button id="btn-new" class="btn-gold">♟️ Start New Game</button>
+
+          <div class="row3">
+            <button id="btn-undo">↩ Undo</button>
+            <button id="btn-hint">💡 Hint</button>
+            <button id="btn-flip">⇅ Flip</button>
+          </div>
+          <div class="row2">
+            <button id="btn-pgn">📋 Copy PGN</button>
+            <button id="btn-resign" style="color:#fda4af;">🏳 Resign</button>
+          </div>
+
+          <div class="box">
+            <div style="font-weight:700; color:#fde047; margin-bottom:4px;">🔍 Beginner Piece Inspector</div>
+            <div id="inspector-box">Click any piece on the board to see movement rules, captures &amp; pin warnings.</div>
+          </div>
+
+          <div class="box moves">
+            <div style="font-weight:700; color:#94a3b8; margin-bottom:4px;">Move History (<span id="opening-lbl">Start</span>)</div>
+            <div id="moves-box">No moves yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LESSONS -->
+    <section id="view-lessons" class="view">
+      <div class="card split">
+        <div class="list" id="lessons-list"></div>
+        <div><div id="lesson-board" class="board"></div></div>
+        <div class="side">
+          <div id="lesson-title" style="font-weight:800; font-size:15px;">Select a lesson</div>
+          <div id="lesson-desc" class="box"></div>
+          <div id="lesson-feedback" class="status">Make the practice move on the board!</div>
+          <div class="box">
+            <div id="quiz-q" style="font-weight:700; margin-bottom:6px;"></div>
+            <div id="quiz-opts" style="display:flex; flex-direction:column; gap:5px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PUZZLES -->
+    <section id="view-puzzles" class="view">
+      <div class="card split">
+        <div class="side">
+          <select id="puz-cat"></select>
+          <div class="list" id="puzzles-list"></div>
+        </div>
+        <div><div id="puzzle-board" class="board"></div></div>
+        <div class="side">
+          <div id="puz-title" style="font-weight:800; font-size:15px;">Select a puzzle</div>
+          <div id="puz-status" class="status">Find the best move!</div>
+          <button id="btn-puz-hint">💡 Show Hint</button>
+          <button id="btn-puz-reset">↻ Reset Puzzle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROFILES & HISTORY -->
+    <section id="view-history" class="view">
+      <div class="card side">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="prof-input" placeholder="Switch or create profile name..." />
+          <button id="btn-prof-save" class="btn-gold">Switch / Create Profile</button>
+        </div>
+        <div id="prof-stats" class="status">Loading profile...</div>
+        <div id="history-list" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      const API = "/api/packages/action/tsc_chess";
+      const FILES = "abcdefgh";
+      const UNI = { K:"♔", Q:"♕", R:"♖", B:"♗", N:"♘", P:"♙", k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+      const THEMES = {
+        "Classic Wood": ["#f0d9b5", "#b58863"],
+        "Premium Marble": ["#f1f5f9", "#64748b"],
+        "Midnight": ["#cbd5e1", "#334155"],
+        "Emerald": ["#eeeed2", "#769656"],
+        "Minimal White": ["#ffffff", "#d1d5db"],
+        "Modern Tournament": ["#dee3e6", "#8ca2ad"],
+        "Dark Luxury": ["#d6c7a9", "#4a3f35"],
+      };
+
+      const st = {
+        game: null, selSq: "", hintFrom: "", hintTo: "", flipped: false,
+        lessons: [], activeLesson: null, lessonSel: "",
+        puzzles: [], activePuzzle: null, puzSel: "",
+      };
+
+      async function api(action, payload = {}) {
+        const r = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, payload }),
+        });
+        return r.json();
+      }
+
+      function applyTheme(name) {
+        const pair = THEMES[name] || THEMES["Classic Wood"];
+        document.documentElement.style.setProperty("--sq-light", pair[0]);
+        document.documentElement.style.setProperty("--sq-dark", pair[1]);
+      }
+
+      function renderGenericBoard(elId, matrix, opts = {}) {
+        const el = document.getElementById(elId);
+        if (!el || !matrix) return;
+        const rows = opts.flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+        const cols = opts.flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+        el.innerHTML = "";
+        rows.forEach((r, ri) => {
+          cols.forEach((c, ci) => {
+            const sq = FILES[c] + String(8 - r);
+            const p = matrix[r][c] || "";
+            const cell = document.createElement("div");
+            cell.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
+            if (opts.last && (sq === opts.last.slice(0,2) || sq === opts.last.slice(2,4))) cell.classList.add("last");
+            if (opts.hint && (sq === opts.hint[0] || sq === opts.hint[1])) cell.classList.add("hint");
+            if (opts.sel === sq) cell.classList.add("sel");
+            if (opts.chk === sq) cell.classList.add("chk");
+            if (opts.targets && opts.targets.has(sq)) cell.classList.add(p ? "cap" : "dot");
+
+            if (ci === 0) cell.innerHTML += `<span class="coord-r">${8 - r}</span>`;
+            if (ri === 7) cell.innerHTML += `<span class="coord-f">${FILES[c]}</span>`;
+            if (p) cell.innerHTML += `<span class="piece ${p === p.toUpperCase() ? "w" : "b"}">${UNI[p] || p}</span>`;
+            cell.addEventListener("click", () => opts.onClick && opts.onClick(sq, p));
+            el.appendChild(cell);
+          });
+        });
+      }
+
+      function renderPlay() {
+        const g = st.game;
+        if (!g) return;
+        applyTheme(g.theme);
+        document.getElementById("sel-theme").value = g.theme || "Classic Wood";
+        document.getElementById("opening-lbl").textContent = g.opening || g.engine_name;
+
+        const targets = new Set();
+        if (st.selSq && g.legal_by_from && g.legal_by_from[st.selSq]) {
+          g.legal_by_from[st.selSq].forEach((m) => targets.add(m.slice(2, 4)));
+        }
+
+        renderGenericBoard("main-board", g.board, {
+          flipped: st.flipped,
+          sel: st.selSq,
+          last: g.last_move,
+          chk: g.check_square,
+          hint: st.hintFrom ? [st.hintFrom, st.hintTo] : null,
+          targets,
+          onClick: onMainSquareClick,
+        });
+
+        const topW = st.flipped;
+        document.getElementById("top-name").textContent = topW ? `♔ ${g.white_player}` : `♚ ${g.black_player}`;
+        document.getElementById("bot-name").textContent = topW ? `♚ ${g.black_player}` : `♔ ${g.white_player}`;
+        document.getElementById("top-clock").textContent = topW ? g.clock.white_text : g.clock.black_text;
+        document.getElementById("bot-clock").textContent = topW ? g.clock.black_text : g.clock.white_text;
+
+        const mBox = document.getElementById("moves-box");
+        const mvs = g.moves || [];
+        if (!mvs.length) mBox.textContent = "No moves yet.";
+        else {
+          let html = "";
+          for (let i = 0; i < mvs.length; i += 2) {
+            html += `<div>${Math.floor(i/2)+1}. ${mvs[i].san} ${mvs[i+1] ? mvs[i+1].san : ""}</div>`;
+          }
+          mBox.innerHTML = html;
+        }
+      }
+
+      async function onMainSquareClick(sq, piece) {
+        // Always update Beginner Piece Inspector
+        if (piece) {
+          const insp = await api("inspect", { square: sq });
+          if (insp.ok && insp.card) {
+            const c = insp.card;
+            document.getElementById("inspector-box").innerHTML =
+              `<b>${c.color} ${c.piece} on ${c.square}</b> (${c.value})<br>` +
+              `${c.movement}<br><span style="color:#38bdf8;">${c.safety}</span>`;
+          }
+        }
+        const g = st.game;
+        if (!g || g.is_over) return;
+        if (st.selSq && g.legal_by_from && g.legal_by_from[st.selSq]) {
+          const match = g.legal_by_from[st.selSq].find((m) => m.slice(2, 4) === sq);
+          if (match) {
+            st.selSq = ""; st.hintFrom = ""; st.hintTo = "";
+            const res = await api("move", { move: match });
+            if (res.board) st.game = res;
+            document.getElementById("play-status").textContent = res.message || "";
+            renderPlay();
+            return;
+          }
+        }
+        st.selSq = (g.legal_by_from && g.legal_by_from[sq]) ? sq : "";
+        renderPlay();
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + tab));
+          if (tab === "lessons") loadLessons();
+          if (tab === "puzzles") loadPuzzles();
+          if (tab === "history") loadHistory();
+        });
+      });
+
+      // Play buttons
+      document.getElementById("btn-new").addEventListener("click", async () => {
+        st.selSq = ""; st.hintFrom = ""; st.hintTo = "";
+        const res = await api("new_game", {
+          mode: document.getElementById("sel-mode").value,
+          player_color: document.getElementById("sel-color").value,
+          difficulty: document.getElementById("sel-diff").value,
+          time_control: document.getElementById("sel-tc").value,
+        });
+        st.game = res;
+        st.flipped = res.player_color === "black";
+        document.getElementById("play-status").textContent = res.message;
+        renderPlay();
+      });
+      document.getElementById("btn-undo").addEventListener("click", async () => {
+        const res = await api("undo");
+        if (res.board) st.game = res;
+        document.getElementById("play-status").textContent = res.message;
+        renderPlay();
+      });
+      document.getElementById("btn-hint").addEventListener("click", async () => {
+        const res = await api("hint", { level: 2 });
+        st.hintFrom = res.from_sq || ""; st.hintTo = res.to_sq || "";
+        document.getElementById("play-status").textContent = res.message;
+        renderPlay();
+      });
+      document.getElementById("btn-flip").addEventListener("click", () => { st.flipped = !st.flipped; renderPlay(); });
+      document.getElementById("btn-resign").addEventListener("click", async () => {
+        if (!confirm("Resign current game?")) return;
+        const res = await api("resign");
+        if (res.board) st.game = res;
+        document.getElementById("play-status").textContent = res.message;
+        renderPlay();
+      });
+      document.getElementById("sel-theme").addEventListener("change", async (e) => {
+        const res = await api("set_theme", { theme: e.target.value });
+        if (res.board) st.game = res;
+        renderPlay();
+      });
+      document.getElementById("btn-pgn").addEventListener("click", async () => {
+        const res = await api("export_pgn");
+        if (res.pgn) {
+          await navigator.clipboard.writeText(res.pgn);
+          document.getElementById("play-status").textContent = "PGN copied to clipboard!";
+        }
+      });
+
+      // Lessons
+      async function loadLessons() {
+        const res = await api("lessons");
+        st.lessons = res.lessons || [];
+        const list = document.getElementById("lessons-list");
+        list.innerHTML = "";
+        st.lessons.forEach((l) => {
+          const b = document.createElement("button");
+          b.className = "list-item" + (st.activeLesson && st.activeLesson.id === l.id ? " active" : "");
+          b.textContent = `${l.completed ? "✅" : "📘"} ${l.id}. ${l.title}`;
+          b.addEventListener("click", () => selectLesson(l));
+          list.appendChild(b);
+        });
+        if (!st.activeLesson && st.lessons.length) selectLesson(st.lessons[0]);
+      }
+
+      function selectLesson(l) {
+        st.activeLesson = l; st.lessonSel = "";
+        document.getElementById("lesson-title").textContent = `${l.id}. ${l.title}`;
+        document.getElementById("lesson-desc").innerHTML = `${l.summary}<br><br>• ${l.instructions.join("<br>• ")}`;
+        document.getElementById("lesson-feedback").textContent = "Make the practice move on the board!";
+        renderGenericBoard("lesson-board", l.board, { sel: st.lessonSel, onClick: onLessonClick });
+
+        document.getElementById("quiz-q").textContent = l.quiz_question;
+        const qBox = document.getElementById("quiz-opts");
+        qBox.innerHTML = "";
+        l.quiz_options.forEach((opt, idx) => {
+          const btn = document.createElement("button");
+          btn.textContent = opt;
+          btn.addEventListener("click", async () => {
+            const r = await api("lesson_quiz", { lesson_id: l.id, answer_index: idx });
+            document.getElementById("lesson-feedback").textContent = r.message;
+            if (r.correct) loadLessons();
+          });
+          qBox.appendChild(btn);
+        });
+      }
+
+      async function onLessonClick(sq) {
+        if (!st.activeLesson) return;
+        if (!st.lessonSel) { st.lessonSel = sq; renderGenericBoard("lesson-board", st.activeLesson.board, { sel: sq, onClick: onLessonClick }); return; }
+        const uci = st.lessonSel + sq; st.lessonSel = "";
+        const r = await api("lesson_move", { lesson_id: st.activeLesson.id, uci });
+        document.getElementById("lesson-feedback").textContent = r.message;
+        if (r.board) renderGenericBoard("lesson-board", r.board, { onClick: onLessonClick });
+        if (r.solved) loadLessons();
+      }
+
+      // Puzzles
+      async function loadPuzzles(cat = "All") {
+        const res = await api("puzzles", { category: cat });
+        const sel = document.getElementById("puz-cat");
+        if (!sel.options.length) {
+          (res.categories || []).forEach((c) => { const o = document.createElement("option"); o.value = o.textContent = c; sel.appendChild(o); });
+          sel.addEventListener("change", () => loadPuzzles(sel.value));
+        }
+        const list = document.getElementById("puzzles-list");
+        list.innerHTML = "";
+        (res.puzzles || []).forEach((p) => {
+          const b = document.createElement("button");
+          b.className = "list-item";
+          b.textContent = `${p.solved ? "✅" : "🧩"} ${p.title} (${p.rating})`;
+          b.addEventListener("click", () => startPuzzle(p.id));
+          list.appendChild(b);
+        });
+        if (!st.activePuzzle && res.puzzles && res.puzzles.length) startPuzzle(res.puzzles[0].id);
+      }
+
+      async function startPuzzle(id) {
+        const res = await api("start_puzzle", { puzzle_id: id });
+        if (!res.ok) return;
+        st.activePuzzle = res.puzzle; st.puzSel = "";
+        document.getElementById("puz-title").textContent = `${res.puzzle.title} (${res.puzzle.category})`;
+        document.getElementById("puz-status").textContent = `${res.puzzle.turn.toUpperCase()} to move — find the winning tactic!`;
+        renderGenericBoard("puzzle-board", res.puzzle.board, { onClick: onPuzzleClick });
+      }
+
+      async function onPuzzleClick(sq) {
+        if (!st.activePuzzle) return;
+        if (!st.puzSel) { st.puzSel = sq; renderGenericBoard("puzzle-board", st.activePuzzle.board, { sel: sq, onClick: onPuzzleClick }); return; }
+        const uci = st.puzSel + sq; st.puzSel = "";
+        const r = await api("puzzle_move", { uci });
+        document.getElementById("puz-status").textContent = r.message;
+        if (r.board) { st.activePuzzle.board = r.board; renderGenericBoard("puzzle-board", r.board, { onClick: onPuzzleClick }); }
+      }
+
+      document.getElementById("btn-puz-hint").addEventListener("click", () => {
+        if (st.activePuzzle) document.getElementById("puz-status").textContent = "Hint: " + st.activePuzzle.hint;
+      });
+      document.getElementById("btn-puz-reset").addEventListener("click", () => {
+        if (st.activePuzzle) startPuzzle(st.activePuzzle.id);
+      });
+
+      // History & Profiles
+      async function loadHistory() {
+        const res = await api("history");
+        const p = res.active_profile;
+        document.getElementById("prof-stats").textContent =
+          `Profile: ${p.username} | Games: ${p.games_played} | Wins: ${p.wins} | Losses: ${p.losses} | Draws: ${p.draws} | Win Rate: ${p.win_percentage}%`;
+        const hEl = document.getElementById("history-list");
+        const games = res.games || [];
+        hEl.innerHTML = games.length
+          ? games.map((g) => `<div class="box">[${g.played_at}] <b>${g.white_player}</b> vs <b>${g.black_player}</b> — ${g.result} (${g.termination_reason})</div>`).join("")
+          : `<div class="box">No completed games yet. Play a match to save it in SQLite!</div>`;
+      }
+
+      document.getElementById("btn-prof-save").addEventListener("click", async () => {
+        const name = document.getElementById("prof-input").value.trim();
+        if (!name) return;
+        await api("set_profile", { username: name });
+        document.getElementById("prof-input").value = "";
+        loadHistory();
+      });
+
+      // Init
+      (async () => {
+        const res = await api("state");
+        st.game = res;
+        document.getElementById("play-status").textContent = res.message || "TSC Chess ready.";
+        renderPlay();
+      })();
+    })();
+  </script>
+</body>
+</html>

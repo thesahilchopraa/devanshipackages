@@ -1,0 +1,115 @@
+{
+  "app": {
+    "name": "TSC Chess",
+    "platform": "TheDevanshiChopra",
+    "creator": "TSC",
+    "version": "1.0.0",
+    "language": "en"
+  },
+  "appearance": {
+    "ui_mode": "dark",
+    "board_theme": "Classic Wood",
+    "piece_style": "Classic",
+    "show_coordinates": true,
+    "animations_enabled": true,
+    "animation_duration_ms": 180,
+    "highlight_legal_moves": true,
+    "highlight_captures": true,
+    "highlight_last_move": true,
+    "highlight_check": true,
+    "highlight_selected": true,
+    "colors": {
+      "selected": "#FACC15",
+      "legal_move": "#22C55E",
+      "legal_capture": "#EF4444",
+      "last_move": "#3B82F6",
+      "check_outline": "#DC2626",
+      "hint_arrow": "#A855F7"
+    }
+  },
+  "audio": {
+    "sound_enabled": true,
+    "volume": 0.75
+  },
+  "gameplay": {
+    "default_mode": "computer",
+    "default_player_color": "white",
+    "move_confirmation": false,
+    "auto_queen_promotion": false,
+    "allow_takeback_casual": true,
+    "allow_takeback_computer": true,
+    "allow_takeback_competitive": false,
+    "show_beginner_inspector": true,
+    "hints_enabled_competitive": false,
+    "active_profile": "Player 1"
+  },
+  "clock": {
+    "default_preset": "Rapid 10+0",
+    "presets": {
+      "Bullet 1+0": {
+        "base_seconds": 60,
+        "increment_seconds": 0,
+        "delay_seconds": 0
+      },
+      "Bullet 2+1": {
+        "base_seconds": 120,
+        "increment_seconds": 1,
+        "delay_seconds": 0
+      },
+      "Blitz 3+0": {
+        "base_seconds": 180,
+        "increment_seconds": 0,
+        "delay_seconds": 0
+      },
+      "Blitz 3+2": {
+        "base_seconds": 180,
+        "increment_seconds": 2,
+        "delay_seconds": 0
+      },
+      "Blitz 5+0": {
+        "base_seconds": 300,
+        "increment_seconds": 0,
+        "delay_seconds": 0
+      },
+      "Rapid 10+0": {
+        "base_seconds": 600,
+        "increment_seconds": 0,
+        "delay_seconds": 0
+      },
+      "Rapid 10+5": {
+        "base_seconds": 600,
+        "increment_seconds": 5,
+        "delay_seconds": 0
+      },
+      "Rapid 15+10": {
+        "base_seconds": 900,
+        "increment_seconds": 10,
+        "delay_seconds": 0
+      },
+      "Classical 30+0": {
+        "base_seconds": 1800,
+        "increment_seconds": 0,
+        "delay_seconds": 0
+      },
+      "Classical 60+0": {
+        "base_seconds": 3600,
+        "increment_seconds": 0,
+        "delay_seconds": 0
+      },
+      "Unlimited": {
+        "base_seconds": 0,
+        "increment_seconds": 0,
+        "delay_seconds": 0
+      }
+    }
+  },
+  "engine": {
+    "stockfish_path": "",
+    "default_difficulty": "Medium",
+    "threads": 2,
+    "hash_mb": 64,
+    "thinking_delay_ms": 350,
+    "analysis_depth": 16,
+    "analysis_multipv": 3
+  }
+}
