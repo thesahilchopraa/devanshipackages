@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
   "repo": "thesahilchopraa/devanshipackages",
-  "updated_at": "2026-12-23 08:22:00 UTC",
+  "updated_at": "2026-12-23 08:31:12 UTC",
   "packages": [
     {
       "id": "delhi_police_bnss",
@@ -36,6 +36,39 @@
       "sha256": "",
       "changelog": "Upcoming 100% offline BNSS & CCTNS .docx drafting pack.",
       "coming_soon": true
+    },
+    {
+      "id": "tsc_chess",
+      "name": "TSC Chess — Native Devanshi Implant",
+      "version": "1.1.0",
+      "type": "game",
+      "category": "games",
+      "icon": "",
+      "description": "100% native in-Devanshi chess suite (zero separate desktop window). Includes full FIDE rules, built-in offline AI + optional Stockfish (7 levels), Beginner Piece Inspector, 23 interactive lessons, 10 tactical puzzle categories, FIDE clocks, SQLite profiles & game history, 7 board themes, and full Devanshi AI voice/brain control.",
+      "author": "TSC (TheDevanshiChopra)",
+      "ui_page": "ui/index.html",
+      "offline_only": true,
+      "python_dependencies": [
+        "python-chess"
+      ],
+      "voice_keywords": [
+        "tsc chess",
+        "tsc chess kholo",
+        "chess kholo",
+        "chess move",
+        "chess hint",
+        "chess undo",
+        "chess lesson",
+        "chess puzzle",
+        "chess stats",
+        "chess resign",
+        "new chess game"
+      ],
+      "tags": [],
+      "size_mb": 0.06,
+      "download_url": "https://github.com/thesahilchopraa/devanshipackages/releases/download/tsc_chess-v1.1.0/tsc_chess_v1.1.0.dpk",
+      "sha256": "95138348f0500a163bce86b180a963dffb044306548dbaf6c66e7c2ff8e4ca7b",
+      "changelog": "Release v1.1.0"
     },
     {
       "id": "tsc_frame",
