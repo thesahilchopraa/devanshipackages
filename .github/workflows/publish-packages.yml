@@ -1,0 +1,115 @@
+name: Publish Devanshi Packages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "packages/**"
+      - "scripts/build_store.py"
+      - ".github/workflows/publish-packages.yml"
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: "Force re-upload all package releases even if unchanged"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-devanshi-packages
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate & build .dpk packages + catalog.json
+        run: |
+          FORCE_FLAG=""
+          if [ "${{ inputs.force_rebuild }}" = "true" ]; then
+            FORCE_FLAG="--force"
+          fi
+          python3 scripts/build_store.py \
+            --repo "${{ github.repository }}" \
+            --packages-dir packages \
+            --output-dir dist_packages \
+            --catalog catalog.json \
+            --plan-out dist_packages/release_plan.json \
+            $FORCE_FLAG
+
+      - name: Create or update GitHub Releases for changed packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          plan_file = Path("dist_packages/release_plan.json")
+          if not plan_file.is_file():
+              print("No release_plan.json generated; skipping releases.")
+              raise SystemExit(0)
+
+          items = json.loads(plan_file.read_text(encoding="utf-8"))
+          if not items:
+              print("No package changes detected — all releases already up to date.")
+              raise SystemExit(0)
+
+          for item in items:
+              tag = item["tag"]
+              dpk_path = item["dpk_path"]
+              title = item["title"]
+              notes = item["notes"]
+
+              print(f"==> Publishing release {tag} ({dpk_path})")
+              exists = subprocess.run(
+                  ["gh", "release", "view", tag],
+                  stdout=subprocess.DEVNULL,
+                  stderr=subprocess.DEVNULL,
+              ).returncode == 0
+
+              if exists:
+                  subprocess.run(
+                      ["gh", "release", "upload", tag, dpk_path, "--clobber"],
+                      check=True,
+                  )
+                  subprocess.run(
+                      ["gh", "release", "edit", tag, "--title", title, "--notes", notes],
+                      check=True,
+                  )
+              else:
+                  subprocess.run(
+                      ["gh", "release", "create", tag, dpk_path, "--title", title, "--notes", notes],
+                      check=True,
+                  )
+          EOF
+
+      - name: Commit updated catalog.json
+        run: |
+          git config user.name "Devanshi Store Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add catalog.json
+          if git diff --cached --quiet; then
+            echo "catalog.json unchanged; nothing to commit."
+          else
+            git commit -m "chore(store): auto-update catalog.json [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          fi
