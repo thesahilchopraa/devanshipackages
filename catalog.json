@@ -1,6 +1,72 @@
 {
   "schema_version": "1.1",
   "repo": "thesahilchopraa/devanshipackages",
-  "updated_at": "2026-12-23 08:20:14 UTC",
-  "packages": []
+  "updated_at": "2026-12-23 08:22:00 UTC",
+  "packages": [
+    {
+      "id": "delhi_police_bnss",
+      "name": "Delhi Police BNSS & CCTNS Drafting Pack",
+      "version": "1.0.0",
+      "type": "skill_pack",
+      "category": "legal",
+      "icon": "⚖️",
+      "description": "100% offline BNSS (2023) & CCTNS legal documentation toolkit for Rukka, Case Diary (Zimni), Seizure/Arrest Memos, Charge Sheet, and Remand drafting in .docx format.",
+      "author": "TSC (TheDevanshiChopra)",
+      "ui_page": "ui/index.html",
+      "offline_only": true,
+      "python_dependencies": [
+        "python-docx"
+      ],
+      "voice_keywords": [
+        "rukka banao",
+        "case diary",
+        "seizure memo",
+        "charge sheet",
+        "bnss drafting"
+      ],
+      "tags": [
+        "legal",
+        "police",
+        "bnss",
+        "cctns",
+        "docx"
+      ],
+      "size_mb": 0.5,
+      "download_url": "",
+      "sha256": "",
+      "changelog": "Upcoming 100% offline BNSS & CCTNS .docx drafting pack.",
+      "coming_soon": true
+    },
+    {
+      "id": "tsc_frame",
+      "name": "TSC Frame Studio Bridge",
+      "version": "2.0.0",
+      "type": "studio",
+      "category": "broadcast",
+      "icon": "🎬",
+      "description": "Native Devanshi AI voice control, live telemetry, smart 30s AI clipping, and live chat co-host bridge for TSC Frame v2.0.0 Broadcast Studio.",
+      "author": "TSC (TheDevanshiChopra)",
+      "ui_page": "ui/index.html",
+      "offline_only": false,
+      "python_dependencies": [],
+      "voice_keywords": [
+        "tsc frame",
+        "recording start",
+        "scene switch",
+        "clip banao",
+        "stream start"
+      ],
+      "tags": [
+        "broadcast",
+        "streaming",
+        "video",
+        "studio"
+      ],
+      "size_mb": 0.4,
+      "download_url": "",
+      "sha256": "",
+      "changelog": "Upcoming 2-way studio automation & AI co-host implant.",
+      "coming_soon": true
+    }
+  ]
 }
